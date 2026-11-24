@@ -7,9 +7,9 @@ import uuid
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from dotenv import load_dotenv
 
 import requests
+from dotenv import load_dotenv
 
 
 RAW_DIRECTORY = Path("data/raw/alpha_vantage")
@@ -111,7 +111,8 @@ def validate_payload(payload):
     return observations
 
 
-def extract(api_key, symbol):
+def extract(api_key, symbol, *, return_raw_path=False):
+    """Return validated observations, or their raw file path when requested."""
     run_id = str(uuid.uuid4())
 
     for attempt in range(1, MAX_ATTEMPTS + 1):
@@ -144,9 +145,16 @@ def extract(api_key, symbol):
             if 500 <= response.status_code < 600:
                 retry_reason = f"HTTP {response.status_code}"
             elif not 200 <= response.status_code < 300:
-                raise ExtractionError(f"HTTP {response.status_code}: request failed.")
+                raise ExtractionError(
+                    f"HTTP {response.status_code}: request failed."
+                )
             else:
-                return validate_payload(payload)
+                observations = validate_payload(payload)
+
+                if return_raw_path:
+                    return RAW_DIRECTORY / f"{symbol}_{run_id}_{attempt}.json"
+
+                return observations
 
         if attempt == MAX_ATTEMPTS:
             raise ExtractionError(
@@ -160,6 +168,7 @@ def extract(api_key, symbol):
 
 def main():
     load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--symbol", default="AAPL")
     parser.add_argument(
