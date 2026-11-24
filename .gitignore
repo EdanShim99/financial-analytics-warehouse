@@ -1,0 +1,21 @@
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Python environments
+.venv/
+venv/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+
+# Local pipeline data
+data/raw/
+data/processed/
+
+# Test coverage output
+.coverage
+.coverage.*
+htmlcov/
