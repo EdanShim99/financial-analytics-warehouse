@@ -8,7 +8,7 @@ from scripts.run_pipeline import PipelineError, run_pipeline
 class TestPipeline(unittest.TestCase):
     def setUp(self):
         self.raw_path = Path(
-            "data/raw/alpha_vantage/AAPL_test-run_1.json"
+            "data/raw/alpha_vantage/symbol=AAPL/dt=2026-01-05/AAPL_test-run_1.json"
         )
         self.processed_path = Path(
             "data/processed/alpha_vantage/AAPL_test-run_1.csv"
@@ -31,12 +31,14 @@ class TestPipeline(unittest.TestCase):
         self.mock_extract.return_value = self.raw_path
         self.mock_transform.return_value = self.processed_path
 
+        partition_prefix = "symbol=AAPL/dt=2026-01-05"
         self.raw_uri = (
-            f"s3://{self.bucket}/raw/alpha_vantage/{self.raw_path.name}"
+            f"s3://{self.bucket}/raw/alpha_vantage/"
+            f"{partition_prefix}/{self.raw_path.name}"
         )
         self.processed_uri = (
             f"s3://{self.bucket}/processed/alpha_vantage/"
-            f"{self.processed_path.name}"
+            f"{partition_prefix}/{self.processed_path.name}"
         )
         self.mock_upload.side_effect = [
             self.raw_uri,
@@ -53,13 +55,17 @@ class TestPipeline(unittest.TestCase):
         )
         self.mock_transform.assert_called_once_with(self.raw_path)
 
+        partition_prefix = "symbol=AAPL/dt=2026-01-05"
         self.assertEqual(
             self.mock_upload.call_args_list,
             [
                 call(
                     source=self.raw_path,
                     bucket=self.bucket,
-                    key=f"raw/alpha_vantage/{self.raw_path.name}",
+                    key=(
+                        "raw/alpha_vantage/"
+                        f"{partition_prefix}/{self.raw_path.name}"
+                    ),
                     profile="financial-analytics",
                 ),
                 call(
@@ -67,7 +73,7 @@ class TestPipeline(unittest.TestCase):
                     bucket=self.bucket,
                     key=(
                         "processed/alpha_vantage/"
-                        f"{self.processed_path.name}"
+                        f"{partition_prefix}/{self.processed_path.name}"
                     ),
                     profile="financial-analytics",
                 ),

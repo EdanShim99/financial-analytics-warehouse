@@ -11,8 +11,8 @@ from pathlib import Path
 import requests
 from dotenv import load_dotenv
 
-
-RAW_DIRECTORY = Path("data/raw/alpha_vantage")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+RAW_DIRECTORY = PROJECT_ROOT / "data/raw/alpha_vantage"
 MAX_ATTEMPTS = 3
 
 
@@ -27,6 +27,8 @@ def save_response(response, symbol, run_id, attempt):
     except ValueError:
         payload = response.text
 
+    retrieved_at = datetime.now(timezone.utc)
+    
     document = {
         "source": "alpha_vantage",
         "symbol": symbol,
@@ -39,14 +41,19 @@ def save_response(response, symbol, run_id, attempt):
         "payload": payload,
     }
 
-    RAW_DIRECTORY.mkdir(parents=True, exist_ok=True)
-    path = RAW_DIRECTORY / f"{symbol}_{run_id}_{attempt}.json"
+    partition_dir = (
+        RAW_DIRECTORY
+        / f"symbol={symbol}"
+        / f"dt={retrieved_at.strftime('%Y-%m-%d')}"
+    )
+    partition_dir.mkdir(parents=True, exist_ok=True)
+    path = partition_dir / f"{symbol}_{run_id}_{attempt}.json"
 
     with path.open("x", encoding="utf-8") as file:
         json.dump(document, file, indent=2)
 
     print(f"Raw response saved: {path}")
-    return payload
+    return payload, path
 
 
 def validate_payload(payload):
@@ -135,7 +142,7 @@ def extract(api_key, symbol, *, return_raw_path=False):
         except requests.RequestException:
             raise ExtractionError("Request failed; details omitted for security.")
         else:
-            payload = save_response(response, symbol, run_id, attempt)
+            payload, raw_path = save_response(response, symbol, run_id, attempt)
 
             if response.status_code == 429:
                 raise ExtractionError(
@@ -152,7 +159,7 @@ def extract(api_key, symbol, *, return_raw_path=False):
                 observations = validate_payload(payload)
 
                 if return_raw_path:
-                    return RAW_DIRECTORY / f"{symbol}_{run_id}_{attempt}.json"
+                    return raw_path
 
                 return observations
 

@@ -54,12 +54,20 @@ def run_pipeline(
         print("[2/4] Transforming raw data...")
         processed_path = transform(raw_path)
 
+        raw_root = Path(__file__).resolve().parents[1] / "data/raw/alpha_vantage"
+        try:
+            raw_rel = raw_path.resolve().relative_to(raw_root.resolve())
+        except ValueError:
+            raw_rel = Path(raw_path.name)
+
+        processed_rel = raw_rel.with_suffix(".csv")
+        
         stage = "raw upload"
         print("[3/4] Uploading raw JSON...")
         raw_destination = upload_file(
             source=raw_path,
             bucket=bucket,
-            key=f"raw/alpha_vantage/{raw_path.name}",
+            key=f"raw/alpha_vantage/{raw_rel.as_posix()}",
             profile=profile,
         )
 
@@ -68,7 +76,7 @@ def run_pipeline(
         processed_destination = upload_file(
             source=processed_path,
             bucket=bucket,
-            key=f"processed/alpha_vantage/{processed_path.name}",
+            key=f"processed/alpha_vantage/{processed_rel.as_posix()}",
             profile=profile,
         )
 

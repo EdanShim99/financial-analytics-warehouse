@@ -18,13 +18,6 @@ class TestAlphaVantageTransformation(unittest.TestCase):
         self.source = self.directory / "AAPL_test.json"
         self.output_directory = self.directory / "processed"
 
-        # Redirect the transformer's output to a temporary directory.
-        path_patch = patch.object(
-            transformer, "Path", return_value=self.output_directory
-        )
-        path_patch.start()
-        self.addCleanup(path_patch.stop)
-
         observation = {
             "1. open": "100.00",
             "2. high": "110.00",
@@ -53,7 +46,9 @@ class TestAlphaVantageTransformation(unittest.TestCase):
         )
 
     def read_output(self):
-        destination = transformer.transform(self.source)
+        destination = transformer.transform(
+            self.source, output_dir=self.output_directory
+        )
         with destination.open(encoding="utf-8", newline="") as file:
             reader = csv.DictReader(file)
             return reader.fieldnames, list(reader)
@@ -88,10 +83,14 @@ class TestAlphaVantageTransformation(unittest.TestCase):
             self.assertEqual(row["volume"], "1000")
 
     def test_rerun_produces_identical_contents(self):
-        destination = transformer.transform(self.source)
+        destination = transformer.transform(
+            self.source, output_dir=self.output_directory
+        )
         original_contents = destination.read_bytes()
 
-        second_destination = transformer.transform(self.source)
+        second_destination = transformer.transform(
+            self.source, output_dir=self.output_directory
+        )
 
         self.assertEqual(destination, second_destination)
         self.assertEqual(

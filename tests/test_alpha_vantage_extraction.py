@@ -50,7 +50,7 @@ class TestAlphaVantageExtraction(unittest.TestCase):
         return response
 
     def saved_files(self):
-        return sorted(self.directory.glob("*.json"))
+        return sorted(self.directory.rglob("*.json"))
 
     def test_success_saves_and_validates(self):
         self.get.return_value = self.response()

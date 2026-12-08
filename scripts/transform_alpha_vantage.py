@@ -6,6 +6,8 @@ from pathlib import Path
 
 from scripts.extract_alpha_vantage import validate_payload
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROCESSED_DIRECTORY = PROJECT_ROOT / "data/processed/alpha_vantage"
 
 COLUMNS = [
     "symbol",
@@ -20,7 +22,7 @@ COLUMNS = [
 ]
 
 
-def transform(source):
+def transform(source, output_dir=None):
     with source.open(encoding="utf-8") as file:
         document = json.load(file)
 
@@ -47,7 +49,7 @@ def transform(source):
             "run_id": metadata["run_id"],
         })
 
-    directory = Path("data/processed/alpha_vantage")
+    directory = Path(output_dir) if output_dir is not None else PROCESSED_DIRECTORY
     directory.mkdir(parents=True, exist_ok=True)
     destination = directory / f"{source.stem}.csv"
 
